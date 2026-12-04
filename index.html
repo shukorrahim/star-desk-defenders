@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Star Desk Defenders</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful and encouraging, written for an 8-year-old
+   IDEA: a page of a school exercise book is the battlefield; stationery heroes guard it from ink blots
+   PICTURE: the live game board itself, notebook lines as lanes, red margin as the last line of defence
+   COLOUR and TYPE: desk blue ground, pencil yellow, ink-red accent on paper panels; Fredoka throughout
+   LAYOUT: HUD strip, board, then the question desk underneath (stacks on phones) */
+:root{color-scheme:light dark;--bg:light-dark(#2f6fb5,#12213a);--panel:light-dark(#fffdf4,#1d2c46);--ink:light-dark(#1d2440,#eef2ff);--muted:light-dark(#596080,#a9b4d6);--line:light-dark(#e3dcc2,#33476a);--yel:#ffc928;--red:#e5484d;--good:#2e9d5b;--btn:light-dark(#ffffff,#26385a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,"Comic Sans MS",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:14px max(2vw,10px) 40px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
+button:focus-visible,input:focus-visible+span{outline:3px solid var(--yel);outline-offset:2px}
+.stage{background:#20508a;border-radius:22px;padding:10px;box-shadow:0 10px 0 rgba(0,0,0,.18)}
+.hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.bank{display:flex;align-items:center;gap:6px;background:#fff6d6;color:#5a3d00;border-radius:16px;padding:4px 14px 4px 8px;font-size:28px;font-weight:700;min-width:120px}
+.bank svg{width:36px;height:36px}.bank.pulse{animation:pulse .5s}
+@keyframes pulse{50%{transform:scale(1.15)}}
+.cards{display:flex;gap:6px;flex-wrap:wrap}
+.card{position:relative;width:78px;height:72px;padding:2px;background:#fffdf4;color:#1d2440;border:3px solid #c9b98a;overflow:hidden}
+.card canvas{width:70px;height:46px;display:block;margin:0 auto}
+.card .cost{display:block;font-weight:700;font-size:15px;line-height:1}
+.card .cd{position:absolute;left:0;right:0;top:0;height:calc(var(--c,0)*100%);background:rgba(30,40,70,.45);pointer-events:none}
+.card.poor{opacity:.5}.card.sel{border-color:var(--red);box-shadow:0 0 0 3px var(--yel)}
+.card.lock{opacity:.35;cursor:not-allowed}.card .lk{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(255,253,244,.8);font-size:14px;font-weight:600}
+.card.lock .lk{display:flex}
+.tool{background:#fffdf4;color:#1d2440;padding:0 14px;font-weight:600;border:3px solid #c9b98a}
+.tool.sel{border-color:var(--red);box-shadow:0 0 0 3px var(--yel)}
+.side{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.prog{width:150px;height:22px;background:#13345c;border-radius:12px;overflow:hidden;position:relative}
+.prog i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#7c5cff,#e5484d);width:0%}
+.prog span{position:absolute;inset:0;text-align:center;font-size:13px;color:#fff;line-height:22px;font-weight:600}
+.tip{color:#dce9ff;font-size:15px;min-height:22px;margin:0 4px 6px}
+.tl{position:relative;height:62px;margin:2px 18px 6px}
+.tlbar{position:absolute;left:0;right:0;top:10px;height:12px;border-radius:6px;background:linear-gradient(90deg,#7bd389 0 8.3%,#ffc928 8.3% 33.3%,#ff9a4d 33.3% 66.6%,#ff6b6b 66.6% 83.3%,#c2185b 83.3%)}
+.tlm{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;padding-top:30px;font-size:13px;color:#dce9ff;line-height:1.15;white-space:nowrap}
+.tlm::before{content:'';position:absolute;top:4px;left:50%;margin-left:-2px;width:4px;height:24px;background:#fff;border-radius:2px}
+.tlm:first-child{transform:none;align-items:flex-start}.tlm:first-child::before{left:0;margin-left:0}
+.tlm:last-child{transform:translateX(-100%);align-items:flex-end}.tlm:last-child::before{left:auto;right:0}
+.tlm b{color:#fff}.tlm em{font-style:normal}.tlm.done{opacity:.5}
+.tlnow{position:absolute;top:2px;left:0;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:#fff;border:5px solid #e5484d;box-shadow:0 2px 0 rgba(0,0,0,.25);transition:left .4s linear}
+.fb .extra{color:var(--red)}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.ctrl:empty{display:none}
+.ctrl button{background:var(--ink);color:var(--panel);font-weight:600;font-size:18px;padding:0 18px;min-height:56px;min-width:76px;touch-action:manipulation}
+.tog select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--btn);color:var(--ink);padding:0 10px}
+@media(max-width:520px){.tlm em{display:none}}
+.board{position:relative;aspect-ratio:940/480;border-radius:14px;overflow:hidden;touch-action:manipulation}
+.board canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.desk{background:var(--panel);border-radius:22px;margin-top:14px;padding:clamp(16px,3vw,28px);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;box-shadow:0 10px 0 rgba(0,0,0,.18)}
+.desk[hidden]{display:none}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
+h2{font-size:20px;margin:16px 0 8px}
+p{margin:0 0 10px;max-width:62ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip input{position:absolute;opacity:0}.chip{position:relative}
+.chip span{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:22px;border:2px solid var(--line);background:var(--btn);font-size:16px;cursor:pointer}
+.chip input:checked+span{background:var(--yel);border-color:#d9a400;color:#3b2a00;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ghost{background:transparent;border:2px solid var(--line);padding:0 14px}
+.levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.levels button{background:var(--btn);border:3px solid var(--line);font-size:22px;font-weight:700;padding:6px 0;line-height:1.1}
+.levels button small{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+.levels button.on{border-color:var(--red);background:#fff1c2;color:#3b2a00}.levels button.on small{color:#6b5200}
+.tog{display:flex;align-items:center;gap:10px;margin:14px 0;font-size:16px;cursor:pointer}
+.tog input{width:24px;height:24px;accent-color:var(--red)}
+.go{background:var(--red);color:#fff;font-size:24px;font-weight:700;padding:10px 28px;width:100%;box-shadow:0 5px 0 #a3262a}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #a3262a}
+.how{color:var(--muted);font-size:16px;margin-top:14px}
+.qmeta{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:15px;margin-bottom:6px}
+.qtext{font-size:clamp(20px,2.6vw,26px);font-weight:500;line-height:1.35}
+.qtext .big{font-size:1.15em;font-weight:700}
+#qVis{margin-top:10px}#qVis svg{max-width:100%;height:auto}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.answers button{background:var(--btn);border:3px solid var(--line);font-size:22px;font-weight:600;padding:12px 8px;min-height:70px;box-shadow:0 4px 0 var(--line);position:relative}
+.answers.long button{font-size:17px;line-height:1.3}
+.col{border-collapse:collapse;font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:4px}
+.col td{width:26px;text-align:center;padding:0 1px;line-height:1.25}.col td.op{width:30px;color:var(--red)}
+.col tr.ln td{border-top:3px solid currentColor;color:var(--muted)}
+.bx{display:inline-block;min-width:1.6em;padding:0 .25em;border:3px solid var(--red);border-radius:8px;text-align:center;line-height:1.15;color:var(--red)}
+.chgrp{margin-bottom:12px}.chgrp h3{font-size:17px;margin:12px 0 6px;color:var(--muted);font-weight:600}
+.chip span{font-size:15px}
+.answers button kbd{position:absolute;top:4px;left:8px;font:500 13px Fredoka,sans-serif;color:var(--muted)}
+.answers button:hover:not(:disabled){border-color:var(--yel)}
+.answers button.ok{background:#c9f2d6;border-color:var(--good);color:#0f3d22}
+.answers button.no{background:#ffd5d5;border-color:var(--red);color:#5c1013}
+.answers button:disabled{cursor:default}
+.fb{min-height:52px;margin-top:12px;font-size:18px}
+.fb.good{color:var(--good);font-weight:600}
+.fb .nx{margin-top:8px;background:var(--ink);color:var(--panel);padding:0 20px;font-weight:600}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 3px;font-weight:600}
+.fr b:last-child{border-top:2px solid currentColor;padding-top:1px}
+.picto{border-collapse:collapse;font-size:17px;margin-top:4px}
+.picto td{padding:4px 10px;border-bottom:1px solid var(--line)}
+.picto td:first-child{font-weight:600;white-space:nowrap}
+.dot{display:inline-block;width:18px;height:18px;border-radius:50%;background:var(--red);margin-right:4px;vertical-align:middle;box-shadow:inset -3px -3px 0 rgba(0,0,0,.18)}
+.key{font-size:15px;color:var(--muted);margin-top:6px}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 4px}
+.stats div{background:var(--btn);border:2px solid var(--line);border-radius:14px;padding:8px 14px;font-size:15px;color:var(--muted)}
+.stats b{display:block;font-size:26px;color:var(--ink)}
+@media(max-width:520px){.hud{gap:5px}.card{width:54px!important;height:56px!important}.card canvas{width:48px!important;height:32px!important}.card .cost{font-size:13px}.tool{padding:0 10px;font-size:15px}.prog{width:96px}.bank{font-size:20px!important;min-width:80px!important;padding:2px 10px 2px 6px}.bank svg{width:26px;height:26px}.tip{font-size:14px}.answers button{font-size:19px;min-height:60px}}
+@media(max-width:760px){.desk{grid-template-columns:minmax(0,1fr)}.side{margin-left:0}.card{width:66px;height:66px}.card canvas{width:60px;height:40px}.bank{font-size:22px;min-width:96px}}
+@media(prefers-reduced-motion:reduce){.bank.pulse,.shake{animation:none}}
+</style></head><body>
+<div class="wrap">
+ <div class="stage">
+  <div class="hud">
+   <div class="bank" id="bank" title="Your stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.4 7 .9-5.1 4.9 1.3 7-6.3-3.4-6.3 3.4 1.3-7L1.9 9.1l7-.9z" fill="#ffc928" stroke="#c48a00" stroke-width="1.4" stroke-linejoin="round"/></svg><b id="stars">100</b></div>
+   <div class="cards" id="cards"></div>
+   <button class="tool" id="shovel" title="Remove a defender">Remove</button>
+   <div class="side">
+    <div class="prog" title="Blots arrived"><i id="progBar"></i><span id="progTxt">Level 1</span></div>
+    <button class="tool" id="pauseBtn">Pause</button>
+    <button class="tool" id="soundBtn">Sound on</button>
+   </div>
+  </div>
+  <div class="tip" id="tip">Answer the questions below to earn stars, then tap a defender and a square to place it.</div>
+  <div class="tl" id="tl" hidden><div class="tlbar" id="tlbar"></div><div class="tlnow" id="tlnow"></div></div>
+  <div class="board"><canvas id="board" aria-label="Game board: notebook page with five lanes"></canvas></div>
+ </div>
+
+ <section class="desk" id="menu">
+  <div>
+   <h1>Star Desk Defenders</h1>
+   <p>Ink blots are creeping across your exercise book! Answer Year 3 maths questions from Chapter 1 (Numbers up to 10 000) and Chapter 2 (Addition, subtraction, multiplication and division) to earn stars, spend them on pencil heroes, and stop the blots before they reach the red margin.</p>
+   <h2>Pick your topics</h2>
+   <div id="chips"></div>
+   <div class="row"><button class="ghost" id="allT">Both chapters</button><button class="ghost" id="ch1">Chapter 1 only</button><button class="ghost" id="ch2">Chapter 2 only</button><button class="ghost" id="noT">Clear</button></div>
+  </div>
+  <div>
+   <h2>Choose a stage</h2>
+   <div class="levels" id="levels"></div>
+   <label class="tog"><input type="checkbox" id="slow"> Slower blots (good for beginners)</label>
+   <label class="tog">Start with <select id="firstG"><option value="defense">Star Desk Defenders</option><option value="car">Crayon Car Rally</option><option value="blocks">Crayon Blocks</option></select></label>
+   <button class="go" id="start">Start stage</button>
+   <button class="ghost" id="free" style="width:100%;margin-top:10px">Free play (no questions, just for fun)</button>
+   <p class="how">The three games take turns: Star Desk Defenders, then Crayon Car Rally, then Crayon Blocks, then back to Defenders one stage harder. Before each game, answer 5 questions to power up. Every wrong answer adds 1 extra question (up to 5 extra). Then play for 3 minutes and watch the timeline above the board. Keys 1 to 4 answer, P pauses.</p>
+   <p class="how" id="warn" hidden style="color:var(--red)">Pick at least one topic first.</p>
+  </div>
+ </section>
+
+ <section class="desk" id="quiz" hidden>
+  <div>
+   <div class="qmeta"><span id="qTopic"></span><span id="qStreak"></span></div>
+   <div class="qtext" id="qText"></div>
+   <div id="qVis"></div>
+  </div>
+  <div>
+   <div class="answers" id="answers"></div>
+   <div class="fb" id="fb" aria-live="polite"></div>
+  </div>
+ </section>
+
+ <section class="desk" id="playinfo" hidden>
+  <div><h1 id="piT" style="font-size:clamp(26px,4vw,36px)"></h1><p id="piP"></p></div>
+  <div><div class="stats" id="piS"></div><div class="ctrl" id="ctrl"></div><p class="how">Tip: tap the falling stars to collect them. A Pencil Popper in every lane is a great start!</p></div>
+ </section>
+
+ <section class="desk" id="end" hidden>
+  <div><h1 id="endT"></h1><p id="endP"></p><div class="stats" id="endS"></div></div>
+  <div><div class="row" style="flex-direction:column"><button class="go" id="nextLv">Next stage</button><button class="ghost" id="again">Play this stage again</button><button class="ghost" id="toMenu">Change topics or stage</button></div></div>
+ </section>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const nf=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const pad=n=>String(n).padStart(2,'0');
+const RM=s=>'RM'+(s/100).toFixed(2);
+const fr=(n,d)=>`<span class="fr"><b>${n}</b><b>${d}</b></span>`;
+function opts4(ans,cands,fb){const s=new Set([ans]);for(const c of cands){if(s.size>=4)break;if(c!=null&&c!=='')s.add(c)}let k=0;while(s.size<4&&k++<80)s.add(fb());return shuf([...s])}
+function numOpts(ans,deltas,fmt=nf){const c=shuf(deltas.slice()).filter(d=>d&&ans+d>0).map(d=>fmt(ans+d));return opts4(fmt(ans),c,()=>fmt(Math.max(1,ans+R(-20,20))))}
+const Q=(q,a,opts,hint,vis='')=>({q,a:String(a),opts:opts.map(String),hint,vis});
+const NM=['Ali','Mei Ling','Ravi','Siti','Aiman','Priya','Wei Jie','Nurul','Hafiz','Kavitha'];
+
+/* ---------- visuals ---------- */
+const ONES=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+function words(n){const s=[],th=Math.floor(n/1000),h=Math.floor(n/100)%10,r=n%100;if(th)s.push(ONES[th]+' thousand');if(h)s.push(ONES[h]+' hundred');if(r){const t=r<20?ONES[r]:TENS[Math.floor(r/10)]+(r%10?'-'+ONES[r%10]:'');s.push((th||h?'and ':'')+t)}return s.join(' ')||'zero'}
+function similar(n){const s=String(n),c=[],sw=(i,j)=>{const a=[...s];[a[i],a[j]]=[a[j],a[i]];return +a.join('')};for(let i=0;i<s.length-1;i++)c.push(sw(i,i+1));c.push(n+10,n-10,n+100,n-100,n+1000,n-1000);const z=[...s];z[R(1,s.length-1)]='0';c.push(+z.join(''));return shuf(c.filter(v=>v!=n&&v>=10&&v<=9999&&String(v).length==s.length))}
+const dig=(n,w)=>String(n).padStart(w,'0').split('').map(Number);
+function noCarry(a,b){const w=Math.max(String(a).length,String(b).length),x=dig(a,w),y=dig(b,w);return +x.map((d,i)=>(d+y[i])%10).join('')}
+function noBorrow(a,b){const w=String(a).length,x=dig(a,w),y=dig(b,w);return +x.map((d,i)=>Math.abs(d-y[i])).join('')}
+function colHTML(nums,ops){const w=Math.max(...nums.map(n=>String(n).length));let s='<table class="col" aria-hidden="true">';nums.forEach((n,i)=>{const d=String(n).padStart(w,' ');s+=`<tr><td class="op">${i?ops[i-1]:''}</td>${[...d].map(c=>`<td>${c==' '?'':c}</td>`).join('')}</tr>`});return s+`<tr class="ln"><td></td><td colspan="${w}" style="text-align:right">?</td></tr></table>`}
+function jarsSVG(base,m){const jar=(x,f,label,txt)=>{const top=30,h=130,lv=h*f;return `<rect x="${x}" y="${top+h-lv}" width="80" height="${lv}" fill="url(#mb)"/><path d="M${x} ${top} v${h} h80 v-${h}" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><text x="${x+40}" y="${top+h+22}" text-anchor="middle" font-size="15" font-weight="600" fill="currentColor">${label}</text><text x="${x+40}" y="${top-10}" text-anchor="middle" font-size="15" font-weight="600" fill="currentColor">${txt}</text>`};
+ return `<svg viewBox="0 0 260 190" width="260" height="190" role="img" aria-label="Two jars of marbles"><defs><pattern id="mb" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#ffe9a8"/><circle cx="7" cy="7" r="5.5" fill="#e5484d"/></pattern></defs>${jar(20,.2,'Jar A',nf(base)+' marbles')}${jar(160,.2*m,'Jar B','?')}</svg>`}
+const bx='<span class="bx">?</span>';
+const K=(L,a,b,c)=>L<2?a:L<4?b:c;
+const PL=['ones','tens','hundreds','thousands'];
+
+/* ---------- Year 3 textbook: Chapter 1 and Chapter 2 ---------- */
+const CHAP={1:'Chapter 1: Numbers up to 10 000',2:'Chapter 2: Addition, subtraction, multiplication and division'};
+const TOP=[
+{id:'read',ch:1,name:'Recognise and write numbers',gen(L){const n=R(K(L,101,1001,1001),K(L,999,9999,9999));
+ if(Math.random()<.5)return Q(`Which number is <b>${words(n)}</b>?`,nf(n),opts4(nf(n),similar(n).map(nf),()=>nf(R(1000,9999))),`Read it part by part: ${words(n)} = ${nf(n)}.`);
+ return Q(`How do you write <b class="big">${nf(n)}</b> in words?`,words(n),opts4(words(n),similar(n).map(words),()=>words(R(1000,9999))),`${nf(n)} is read as "${words(n)}".`)}},
+{id:'place',ch:1,name:'Explore numbers (place value)',gen(L){const k=R(0,4);
+ if(k==0){let n,p,d;do{n=R(1000,9999);p=R(0,3);d=Math.floor(n/10**p)%10}while(d==0||String(n).split(String(d)).length>2);
+  return Q(`What is the value of the digit <b>${d}</b> in <b class="big">${nf(n)}</b>?`,nf(d*10**p),shuf([0,1,2,3].map(i=>nf(d*10**i))),`${d} is in the ${PL[p]} place, so its value is ${nf(d*10**p)}.`)}
+ const n=R(1000,9999),ds=dig(n,4),parts=ds.map((d,i)=>d*10**(3-i)).filter(v=>v);
+ if(k==1)return Q(`<b class="big">${parts.map(nf).join(' + ')} = ?</b>`,nf(n),opts4(nf(n),similar(n).map(nf),()=>nf(R(1000,9999))),`Put the thousands, hundreds, tens and ones together: ${nf(n)}.`);
+ if(k==2&&parts.length>2){const j=R(1,parts.length-1),a=parts[j];return Q(`Find the missing number:<br><b class="big">${nf(n)} = ${parts.map((v,i)=>i==j?bx:nf(v)).join(' + ')}</b>`,nf(a),opts4(nf(a),[a*10,a/10,a*100,a+10**(String(a).length-1)].filter(v=>Number.isInteger(v)&&v>0&&v<10000).map(nf),()=>nf(R(1,9)*10**(String(a).length-1))),`Look at the place of the missing digit in ${nf(n)}.`)}
+ if(k==3){const p=R(0,3);return Q(`Which digit is in the <b>${PL[p]}</b> place in <b class="big">${nf(n)}</b>?`,ds[3-p],opts4(String(ds[3-p]),ds.map(String),()=>String(R(0,9))),`From the right: ones, tens, hundreds, thousands. The ${PL[p]} digit is ${ds[3-p]}.`)}
+ const m=R(1,9)*1000+R(0,9)*100*(Math.random()<.4?0:1)+R(0,9)*10+R(0,9),md=dig(m,4);
+ return Q(`Build the number: <b>${md[0]} thousands, ${md[1]} hundreds, ${md[2]} tens and ${md[3]} ones</b>.`,nf(m),opts4(nf(m),[+(''+md[0]+md[2]+md[3]),...similar(m)].filter(v=>v!=m).map(nf),()=>nf(R(1000,9999))),`Write each digit in its place: ${md.join(' ')} → ${nf(m)}.`)}},
+{id:'compare',ch:1,name:'Compare numbers',gen(L){const k=R(0,2);
+ if(k==0){const big=Math.random()<.5,th=R(1,9),s=new Set();while(s.size<4)s.add(L<3?R(1000,9999):th*1000+R(0,999));const arr=[...s],a=big?Math.max(...arr):Math.min(...arr);
+  return Q(`Which number is the <b>${big?'biggest':'smallest'}</b>?`,nf(a),shuf(arr.map(nf)),'Compare the thousands first, then the hundreds, tens and ones.')}
+ if(k==1){const a=R(1000,9999),b=Math.random()<.15?a:similar(a)[0],s=a>b?'>':a<b?'<':'=';
+  return Q(`Which sign goes in the box?<br><b class="big">${nf(a)} ${bx} ${nf(b)}</b>`,s,['>','<','='],`Start from the thousands place: the first digit that is different decides. ${nf(a)} ${s} ${nf(b)}.`)}
+ const t=R(1500,9000),up=Math.random()<.5,a=up?t+R(1,300):t-R(1,300),c=[1,2,3].map(()=>up?t-R(0,400):t+R(0,400));
+ return Q(`Which number is <b>${up?'greater':'less'}</b> than <b class="big">${nf(t)}</b>?`,nf(a),opts4(nf(a),c.map(nf),()=>nf(up?t-R(1,999):t+R(1,999))),`${up?'Greater':'Less'} than ${nf(t)} means ${up?'bigger':'smaller'} than it.`)}},
+{id:'order',ch:1,name:'Arrange and count numbers',gen(L){const k=R(0,2);
+ if(k==0){const asc=Math.random()<.5,th=R(1,9),s=new Set();while(s.size<4)s.add(th*1000+R(0,999));const sorted=[...s].sort((x,y)=>asc?x-y:y-x),f=a=>a.map(nf).join(', '),sw=(a,i,j)=>{const b=a.slice();[b[i],b[j]]=[b[j],b[i]];return b};
+  return Q(`Arrange from <b>${asc?'smallest to biggest':'biggest to smallest'}</b>.`,f(sorted),opts4(f(sorted),[f(sorted.slice().reverse()),f(sw(sorted,0,1)),f(sw(sorted,1,2)),f(sw(sorted,2,3))],()=>f(shuf(sorted.slice()))),`${asc?'Ascending':'Descending'} order: ${f(sorted)}.`)}
+ if(k==1){const after=Math.random()<.5,n=after?R(1,9)*1000-pick([1,1,101,11]):R(1,9)*1000+pick([0,0,100,10]),a=after?n+1:n-1;
+  return Q(`What number comes just <b>${after?'after':'before'}</b> <b class="big">${nf(n)}</b>?`,nf(a),numOpts(a,[10,-10,100,-100,after?1000:-1000,after?-2:2]),`Count ${after?'on':'back'} by 1 from ${nf(n)}.`)}
+ const st=pick(K(L,[1,10,100],[10,100,1000],[10,100,1000])),up=Math.random()<.6,n=up?R(1000,9999-3*st):R(1000+3*st,9999),seq=[0,1,2].map(i=>n+(up?i:-i)*st),a=n+(up?3:-3)*st;
+ return Q(`${pick(NM)} counts ${up?'on':'back'} in ${nf(st)}s:<br><b class="big">${seq.map(nf).join(', ')}, ?</b>`,nf(a),numOpts(a,[st,-st,st*10,-st*10]),`Count ${up?'on':'back'} ${nf(st)} more from ${nf(seq[2])}.`)}},
+{id:'estimate',ch:1,name:'Estimate more or less',gen(L){const k=R(0,2);
+ if(k==0){const base=L<3?100:pick([100,1000]),m=R(2,4);return Q('Jar B looks <b>more</b> full than Jar A. About how many marbles are in Jar B?',nf(m*base),opts4(nf(m*base),shuf([1,2,3,4,5].filter(x=>x!=m)).map(x=>nf(x*base)),()=>nf(base*6)),`Jar B is filled about ${m} times as high as Jar A, so about ${m} × ${nf(base)} = ${nf(m*base)}.`,jarsSVG(base,m))}
+ if(k==1){let n;do{n=R(1001,8999)}while(n%1000==500||n%1000==0);const t=Math.floor(n/1000)*1000,a=n%1000<500?t:t+1000;return Q(`Is <b class="big">${nf(n)}</b> nearer to ${nf(t)} or ${nf(t+1000)}?`,nf(a),[nf(t),nf(t+1000)],`${nf(n)} is ${n%1000<500?'less':'more'} than halfway (${nf(t+500)}), so it is nearer to ${nf(a)}.`)}
+ const per=pick([10,100]),m=R(3,9),it=pick([['box','boxes','pencils'],['packet','packets','sweets'],['bag','bags','marbles']]);return Q(`One ${it[0]} holds about ${per} ${it[2]}. ${pick(NM)} has ${m} ${it[1]}. About how many ${it[2]} are there?`,nf(per*m),numOpts(per*m,[per,-per,per*10,per]),`About ${m} × ${per} = ${nf(per*m)}.`)}},
+{id:'round',ch:1,name:'Round off numbers',gen(L){
+ if(Math.random()<.65){const n=R(1001,9899),u=pick(L<3?[10,100]:[10,100,1000]),a=Math.round(n/u)*u,nm={10:'ten',100:'hundred',1000:'thousand'}[u];
+  return Q(`Round <b class="big">${nf(n)}</b> to the nearest ${nm}.`,nf(a),numOpts(a,[u,-u,2*u]),`Look at the digit to the right of the ${nm}s place: 5 or more rounds up, 4 or less rounds down.`)}
+ const T=R(2,9)*1000,ok=T+R(-499,499),c=[T+R(500,900),T-R(501,900),T+R(1100,1499)];
+ return Q(`Which number becomes <b>${nf(T)}</b> when rounded to the nearest thousand?`,nf(ok),opts4(nf(ok),c.map(nf),()=>nf(T+1500)),`Numbers from ${nf(T-500)} to ${nf(T+499)} round to ${nf(T)}.`)}},
+{id:'pattern',ch:1,name:'Number patterns',gen(L){const step=pick(K(L,[2,5,10,100],[10,100,1000,50],[10,25,50,100,1000,500])),up=Math.random()<.6,n=up?R(100,9999-5*step):R(5*step+1,9999),seq=[0,1,2,3,4].map(i=>n+(up?i:-i)*step);
+ if(Math.random()<.5){const a=seq[4];return Q(`What number comes next?<br><b class="big">${seq.slice(0,4).map(nf).join(', ')}, ?</b>`,nf(a),numOpts(a,[step,-step,10,-10,2*step]),`The numbers go ${up?'up':'down'} by ${step} each time.`)}
+ const j=R(1,3),a=seq[j];return Q(`Find the missing number:<br><b class="big">${seq.map((v,i)=>i==j?bx:nf(v)).join(', ')}</b>`,nf(a),numOpts(a,[step,-step,10,-10]),`The pattern goes ${up?'up':'down'} by ${step}: ${nf(seq[j-1])} ${up?'+':'−'} ${step} = ${nf(a)}.`)}},
+{id:'nprob',ch:1,name:'Solve the problems (numbers)',gen(L){const k=R(0,2);
+ if(k==0){const big=Math.random()<.5;let d;do{d=shuf([0,1,2,3,4,5,6,7,8,9]).slice(0,4)}while(false);const desc=d.slice().sort((x,y)=>y-x),asc=d.slice().sort((x,y)=>x-y);if(asc[0]==0){const i=asc.findIndex(v=>v);[asc[0],asc[i]]=[asc[i],asc[0]]}
+  const a=+(big?desc:asc).join(''),w=[+desc.slice().reverse().join(''),+[desc[0],desc[1],desc[3],desc[2]].join(''),+[asc[0],asc[1],asc[3],asc[2]].join(''),+[desc[1],desc[0],desc[2],desc[3]].join('')].filter(v=>v>=1000&&v!=a);
+  return Q(`${pick(NM)} has four number cards: <b class="big">${d.join('  ')}</b><br>What is the <b>${big?'biggest':'smallest'}</b> 4-digit number you can make?`,nf(a),opts4(nf(a),w.map(nf),()=>nf(R(1000,9999))),big?'Put the biggest digit in the thousands place, then the next biggest, and so on.':'Put the smallest digit (not 0) in the thousands place, then the smallest digits after it.')}
+ if(k==1){const m=R(1,9)*1000+R(0,9)*10+R(0,9),md=dig(m,4);return Q(`I am a number. I have <b>${md[0]} thousands</b>, <b>${md[3]} ones</b>, <b>${md[2]} tens</b> and <b>no hundreds</b>. What number am I?`,nf(m),opts4(nf(m),[+(''+md[0]+md[2]+md[3]),+(''+md[0]+md[3]+md[2]+'0'),+(''+md[0]+md[3]+'0'+md[2])].filter(v=>v!=m&&v>=100).map(nf),()=>nf(R(1000,9999))),`Thousands ${md[0]}, hundreds 0, tens ${md[2]}, ones ${md[3]}: ${nf(m)}.`)}
+ const n=R(1001,9899),u=pick([10,100,1000]),a=Math.round(n/u)*u,pl=pick(['A stadium has','A school library has','A durian farm has']),wd={'A stadium has':'seats','A school library has':'books','A durian farm has':'durian trees'}[pl];
+ return Q(`${pl} <b>${nf(n)}</b> ${wd}. Round this to the nearest ${{10:'ten',100:'hundred',1000:'thousand'}[u]}.`,nf(a),numOpts(a,[u,-u,2*u]),'Look at the digit to the right of the place you are rounding to.')}},
+
+{id:'add',ch:2,name:'Addition',gen(L){const mx=K(L,999,5000,9999),a=R(Math.floor(mx/10),Math.floor(mx/2)),b=R(Math.floor(mx/10),mx-a),s=a+b;
+ return Q(pick([`<b class="big">${nf(a)} + ${nf(b)} = ?</b>`,`Add <b>${nf(a)}</b> and <b>${nf(b)}</b>.`,`What is the sum of <b>${nf(a)}</b> and <b>${nf(b)}</b>?`]),nf(s),numOpts(s,[noCarry(a,b)-s,10,-10,100,-100,1000]),`Add the ones, tens, hundreds, then thousands. When a column makes 10 or more, regroup (carry) 1 to the next column.`,colHTML([a,b],['+']))}},
+{id:'add3',ch:2,name:'Add three numbers',gen(L){const mx=K(L,999,6000,9999),a=R(Math.floor(mx/12),Math.floor(mx/3)),b=R(Math.floor(mx/12),Math.floor(mx/3)),c=R(Math.floor(mx/12),mx-a-b),s=a+b+c;
+ return Q(`<b class="big">${nf(a)} + ${nf(b)} + ${nf(c)} = ?</b>`,nf(s),numOpts(s,[10,-10,100,-100,-c,1000]),`Add two numbers first: ${nf(a)} + ${nf(b)} = ${nf(a+b)}. Then add ${nf(c)}.`,colHTML([a,b,c],['+','+']))}},
+{id:'sub',ch:2,name:'Subtraction',gen(L){const mx=K(L,999,5000,9999),a=R(Math.floor(mx/3),mx),b=R(Math.floor(mx/10),a-10),d=a-b;
+ return Q(pick([`<b class="big">${nf(a)} − ${nf(b)} = ?</b>`,`Subtract <b>${nf(b)}</b> from <b>${nf(a)}</b>.`,`What is the difference between <b>${nf(a)}</b> and <b>${nf(b)}</b>?`]),nf(d),numOpts(d,[noBorrow(a,b)-d,10,-10,100,-100,1000]),'Start from the ones. If the top digit is smaller, regroup (borrow) 1 from the next column.',colHTML([a,b],['−']))}},
+{id:'subs',ch:2,name:'Subtract successively',gen(L){const mx=K(L,999,5000,9999),a=R(Math.floor(mx/2),mx),b=R(Math.floor(a/10),Math.floor(a/2)),c=R(Math.floor(a/20),a-b-1),d=a-b-c;
+ return Q(`<b class="big">${nf(a)} − ${nf(b)} − ${nf(c)} = ?</b>`,nf(d),numOpts(d,[c,10,-10,100,-100,2*c]),`Work from left to right: ${nf(a)} − ${nf(b)} = ${nf(a-b)}, then ${nf(a-b)} − ${nf(c)} = ${nf(d)}.`)}},
+{id:'mix',ch:2,name:'Addition and subtraction',gen(L){const mx=K(L,999,5000,9999);let a,b,c,q,ans,h;
+ if(Math.random()<.5){a=R(Math.floor(mx/10),Math.floor(mx/2));b=R(Math.floor(mx/10),mx-a);c=R(10,a+b-1);ans=a+b-c;q=`${nf(a)} + ${nf(b)} − ${nf(c)}`;h=`${nf(a)} + ${nf(b)} = ${nf(a+b)}, then ${nf(a+b)} − ${nf(c)} = ${nf(ans)}.`}
+ else{a=R(Math.floor(mx/2),mx);b=R(10,a-1);c=R(10,mx-(a-b));ans=a-b+c;q=`${nf(a)} − ${nf(b)} + ${nf(c)}`;h=`${nf(a)} − ${nf(b)} = ${nf(a-b)}, then ${nf(a-b)} + ${nf(c)} = ${nf(ans)}.`}
+ return Q(`<b class="big">${q} = ?</b>`,nf(ans),numOpts(ans,[10,-10,100,-100,2*c,-2*c].filter(v=>ans+v<=9999)),`Work from left to right: ${h}`)}},
+{id:'unk',ch:2,name:'Recognise unknown (+ and −)',gen(L){const mx=K(L,999,5000,9999),a=R(Math.floor(mx/10),Math.floor(mx/2)),b=R(Math.floor(mx/10),mx-a),c=a+b,f=R(0,3),D=[10,-10,100,-100,1000];
+ if(f==0)return Q(`Find the missing number:<br><b class="big">${bx} + ${nf(b)} = ${nf(c)}</b>`,nf(a),numOpts(a,[...D,2*b]),`Work backwards: ${nf(c)} − ${nf(b)} = ${nf(a)}.`);
+ if(f==1)return Q(`Find the missing number:<br><b class="big">${nf(a)} + ${bx} = ${nf(c)}</b>`,nf(b),numOpts(b,[...D,2*a]),`Work backwards: ${nf(c)} − ${nf(a)} = ${nf(b)}.`);
+ if(f==2)return Q(`Find the missing number:<br><b class="big">${bx} − ${nf(b)} = ${nf(a)}</b>`,nf(c),numOpts(c,[...D,-2*b]),`Work backwards: ${nf(a)} + ${nf(b)} = ${nf(c)}.`);
+ return Q(`Find the missing number:<br><b class="big">${nf(c)} − ${bx} = ${nf(a)}</b>`,nf(b),numOpts(b,[...D,2*a]),`${nf(c)} − ${nf(a)} = ${nf(b)}.`)}},
+{id:'mul',ch:2,name:'Multiplication',gen(L){const tb=K(L,[2,3,4,5,10],[2,3,4,5,6,7,8,9],[2,3,4,5,6,7,8,9]),t=pick(tb),k=R(0,2);
+ if(k==1&&L>=2){const p=pick([10,100,1000]),m=p==1000?R(2,9):p==100?R(2,99):R(2,999);return Q(`<b class="big">${nf(m)} × ${nf(p)} = ?</b>`,nf(m*p),numOpts(m*p,[m*p*9,-m*p*.9,p,-p]),`To multiply by ${nf(p)}, add ${String(p).length-1} zero${p>10?'s':''} to the end of ${nf(m)}.`)}
+ if(k==2&&L>=3){const m=R(2,9),a=R(K(L,11,11,101),Math.min(K(L,99,99,999)*(L>=5?10:1),Math.floor(9999/m))),p=a*m;return Q(`<b class="big">${nf(a)} × ${m} = ?</b>`,nf(p),numOpts(p,[m,-m,10,-10,100,-100,a]),`Multiply the ones, tens, hundreds, then thousands by ${m}, regrouping when needed.`,colHTML([a,m],['×']))}
+ const n=R(2,10);return Q(`<b class="big">${n} × ${t} = ?</b>`,n*t,numOpts(n*t,[t,-t,n,-n,1,-1]),`Count in ${t}s, ${n} times: ${n} × ${t} = ${n*t}.`)}},
+{id:'div',ch:2,name:'Division',gen(L){const tb=K(L,[2,3,4,5,10],[2,3,4,5,6,7,8,9],[2,3,4,5,6,7,8,9]),t=pick(tb),k=R(0,3);
+ if(k==1&&L>=2){const p=pick([10,100,1000]),m=p==1000?R(2,9):p==100?R(2,99):R(2,999);return Q(`<b class="big">${nf(m*p)} ÷ ${nf(p)} = ?</b>`,nf(m),numOpts(m,[m*9,m*99,1,-1].filter(v=>m+v<=9999)),`Dividing by ${nf(p)}: take away ${String(p).length-1} zero${p>10?'s':''} from the end.`)}
+ if(k==2&&L>=3){const q=R(K(L,11,11,101),Math.floor(9999/t)>999&&L>=5?999:K(L,99,99,999)),n=q*t;return Q(`<b class="big">${nf(n)} ÷ ${t} = ?</b>`,nf(q),numOpts(q,[1,-1,10,-10,100,-100]),`Divide from the left: thousands, hundreds, tens, then ones. Check: ${nf(q)} × ${t} = ${nf(n)}.`)}
+ if(k==3&&L>=4){const t=R(3,9),q=R(3,12),r=R(1,t-1),n=q*t+r;return Q(`<b class="big">${n} ÷ ${t}</b> = ${q} remainder ${bx}`,r,opts4(String(r),shuf([...Array(t).keys()].filter(v=>v!=r)).map(String),()=>String(r)),`${q} × ${t} = ${q*t}. ${n} − ${q*t} = ${r} left over.`)}
+ const n=R(2,10);return Q(`<b class="big">${n*t} ÷ ${t} = ?</b>`,n,numOpts(n,[1,-1,2,-2,t]),`Think: what times ${t} makes ${n*t}? ${n} × ${t} = ${n*t}.`)}},
+{id:'unk2',ch:2,name:'Recognise more unknown (× and ÷)',gen(L){const t=pick(K(L,[2,3,4,5,10],[2,3,4,5,6,7,8,9],[2,3,4,5,6,7,8,9])),n=R(2,10),p=n*t,f=R(0,3);
+ if(f==0)return Q(`Find the missing number:<br><b class="big">${bx} × ${t} = ${p}</b>`,n,numOpts(n,[1,-1,2,-2,t]),`${p} ÷ ${t} = ${n}.`);
+ if(f==1)return Q(`Find the missing number:<br><b class="big">${t} × ${bx} = ${p}</b>`,n,numOpts(n,[1,-1,2,-2,t]),`${p} ÷ ${t} = ${n}.`);
+ if(f==2)return Q(`Find the missing number:<br><b class="big">${bx} ÷ ${t} = ${n}</b>`,p,numOpts(p,[t,-t,n,-n,1]),`Work backwards: ${n} × ${t} = ${p}.`);
+ return Q(`Find the missing number:<br><b class="big">${p} ÷ ${bx} = ${n}</b>`,t,numOpts(t,[1,-1,2,-2,n]),`${n} × ${t} = ${p}, so the missing number is ${t}.`)}},
+{id:'story',ch:2,name:'Solve the problems (stories)',gen(L){const mx=K(L,999,5000,9999),nm=pick(NM),k=R(0,L>=4?4:3);
+ if(k==0){const a=R(Math.floor(mx/10),Math.floor(mx/2)),b=R(Math.floor(mx/10),mx-a);return Q(pick([`${nm} has ${nf(a)} stickers and gets ${nf(b)} more. How many stickers altogether?`,`A school has ${nf(a)} pupils in the morning session and ${nf(b)} in the afternoon. How many pupils in total?`,`A farm has ${nf(a)} ducks and ${nf(b)} chickens. How many birds altogether?`]),nf(a+b),numOpts(a+b,[noCarry(a,b)-a-b,10,-10,100,-100]),`"Altogether" and "in total" mean add: ${nf(a)} + ${nf(b)} = ${nf(a+b)}.`)}
+ if(k==1){const a=R(Math.floor(mx/3),mx),b=R(Math.floor(a/10),a-10);return Q(pick([`A library had ${nf(a)} books. ${nf(b)} books were borrowed. How many books are left?`,`A shop had ${nf(a)} eggs. It sold ${nf(b)}. How many eggs are left?`,`${nm} had ${nf(a)} beads and used ${nf(b)} to make bracelets. How many beads are left?`]),nf(a-b),numOpts(a-b,[noBorrow(a,b)-(a-b),10,-10,100,-100]),`"Left" means subtract: ${nf(a)} − ${nf(b)} = ${nf(a-b)}.`)}
+ const t=pick(K(L,[2,3,4,5,10],[2,3,4,5,6,7,8,9],[3,4,6,7,8,9])),n=R(2,10);
+ if(k==2)return Q(pick([`There are ${n} boxes. Each box has ${t} crayons. How many crayons altogether?`,`${n} plates each have ${t} kuih. How many kuih altogether?`,`A van has ${n} rows of seats. Each row seats ${t} pupils. How many pupils can sit in the van?`]),n*t,numOpts(n*t,[t,-t,n,-n,n+t-n*t]),`${n} groups of ${t}: ${n} × ${t} = ${n*t}.`);
+ if(k==3)return Q(pick([`${n*t} sweets are shared equally among ${t} children. How many sweets does each child get?`,`${n*t} pupils stand in ${t} equal lines. How many pupils are in each line?`,`${nm} puts ${n*t} oranges into bags of ${t}. How many bags does ${nm} fill?`].slice(0,3)),n,numOpts(n,[1,-1,2,-2,t]),`Share equally means divide: ${n*t} ÷ ${t} = ${n}.`);
+ const a=R(1000,5000),b=R(100,2000),c=R(100,a+b-100),ans=a+b-c;return Q(`A shop had ${nf(a)} apples. It received ${nf(b)} more, then sold ${nf(c)}. How many apples does the shop have now?`,nf(ans),numOpts(ans,[c,-c,b,-b,100,-100].filter(v=>ans+v<=9999)),`Two steps: ${nf(a)} + ${nf(b)} = ${nf(a+b)}, then ${nf(a+b)} − ${nf(c)} = ${nf(ans)}.`)}}
+];
+
+function starPath(cx,cy,r){let p='';for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2?r*.45:r;p+=(i?'L':'M')+(cx+rr*Math.cos(a)).toFixed(1)+' '+(cy+rr*Math.sin(a)).toFixed(1)}return p+'Z'}
+/* ---------- game data ---------- */
+const W=940,H=480,X0=52,CW=98,CH=96,COLS=9,ROWS=5;
+const DEF={
+ pencil:{name:'Pencil Popper',cost:50,cd:5,hp:6,rate:1.5,lv:1,tip:'shoots pencil leads at blots in its line'},
+ eraser:{name:'Eraser Wall',cost:50,cd:14,hp:40,lv:1,tip:'a big tough block that blots must chew through'},
+ glue:{name:'Glue Bomb',cost:150,cd:25,hp:99,lv:2,tip:'pops after a moment and splats every blot close by'},
+ crayon:{name:'Frost Crayon',cost:125,cd:8,hp:6,rate:1.6,lv:3,tip:'icy shots slow blots down'},
+ twin:{name:'Twin Pencils',cost:175,cd:8,hp:7,rate:1.5,lv:4,tip:'shoots two leads at a time'}};
+const ENE={blot:{hp:10,spd:.2,r:26,col:'#2b3170'},speedy:{hp:7,spd:.36,r:21,col:'#c2185b'},shield:{hp:10,sh:16,spd:.18,r:26,col:'#3b2a7a'},big:{hp:32,spd:.14,r:34,col:'#151826'},king:{hp:90,spd:.12,r:40,col:'#6d28d9'}};
+const LV=[null,{n:8,pool:['blot'],gap:13},{n:12,pool:['blot','blot','speedy'],gap:11},{n:15,pool:['blot','speedy','shield'],gap:10},{n:18,pool:['blot','speedy','shield','big'],gap:9},{n:22,pool:['blot','speedy','shield','big','big'],gap:8,king:1}];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('sdd_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('sdd_'+k,JSON.stringify(v))}catch(e){}}};
+const IDS=TOP.map(t=>t.id);let topics=new Set(store.get('topics2',IDS).filter(i=>IDS.includes(i)));if(!topics.size)topics=new Set(IDS);let level=store.get('level',1),best=store.get('best',{}),sound=true,mode='menu',S=null,curQ=null,locked=false,hover=null;
+
+/* ---------- canvas setup ---------- */
+const cv=$('#board'),g=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1);
+cv.width=W*dpr;cv.height=H*dpr;g.scale(dpr,dpr);
+const cx=c=>X0+c*CW+CW/2,cy=r=>r*CH+CH/2+4;
+function rr(x,y,w,h,r,G=g){G.beginPath();if(G.roundRect)G.roundRect(x,y,w,h,r);else G.rect(x,y,w,h)}
+function eyes(G,x,y,s,look){for(const dx of[-7,7]){G.fillStyle='#fff';G.beginPath();G.arc(x+dx*s,y,5.5*s,0,7);G.fill();G.fillStyle='#14182b';G.beginPath();G.arc(x+dx*s+1.8*s*look,y+.6*s,2.7*s,0,7);G.fill()}}
+function shadow(G,x,y,w){G.fillStyle='rgba(30,50,90,.18)';G.beginPath();G.ellipse(x,y,w,w*.28,0,0,7);G.fill()}
+function drawStick(G,x,y,s,body,tip,eraser=true){G.save();G.translate(x,y);G.scale(s,s);G.lineWidth=2;G.strokeStyle='rgba(20,24,43,.55)';
+ if(eraser){G.fillStyle='#ff9fb5';rr(-40,-11,14,22,5,G);G.fill();G.stroke();G.fillStyle='#b9c3cf';G.fillRect(-27,-11,7,22);G.strokeRect(-27,-11,7,22)}
+ else{G.fillStyle=body;rr(-36,-11,16,22,6,G);G.fill();G.stroke()}
+ G.fillStyle=body;G.fillRect(-20,-11,34,22);G.strokeRect(-20,-11,34,22);G.fillStyle='rgba(0,0,0,.12)';G.fillRect(-20,3,34,8);
+ G.fillStyle=eraser?'#f3cf9c':body;G.beginPath();G.moveTo(14,-11);G.lineTo(32,0);G.lineTo(14,11);G.closePath();G.fill();G.stroke();
+ G.fillStyle=tip;G.beginPath();G.moveTo(26,-3.7);G.lineTo(32,0);G.lineTo(26,3.7);G.closePath();G.fill();
+ eyes(G,-3,-2,.75,1);G.strokeStyle='#14182b';G.lineWidth=1.6;G.beginPath();G.arc(-3,3,4,.2,Math.PI-.2);G.stroke();G.restore()}
+function drawDef(G,type,x,y,t=0,d=null){const bob=Math.sin(t*3+x)*1.5;
+ if(type=='pencil'){shadow(G,x,y+30,30);drawStick(G,x,y+bob,1,'#ffc928','#333')}
+ else if(type=='twin'){shadow(G,x,y+30,32);drawStick(G,x-4,y-16+bob,.85,'#7bd389','#333');drawStick(G,x+4,y+16-bob,.85,'#ffc928','#333')}
+ else if(type=='crayon'){shadow(G,x,y+30,30);drawStick(G,x,y+bob,1,'#4aa3ff','#1d5fa8',false);G.fillStyle='rgba(255,255,255,.7)';G.fillRect(x-12,y-11+bob,4,22);G.fillRect(x+4,y-11+bob,4,22)}
+ else if(type=='eraser'){shadow(G,x,y+32,34);G.save();G.translate(x,y+bob*.5);G.lineWidth=2.5;G.strokeStyle='rgba(20,24,43,.55)';G.fillStyle='#ff9fb5';rr(-30,-30,60,58,12,G);G.fill();G.fillStyle='#5aa0e6';rr(-30,-30,60,24,12,G);G.fill();G.fillRect(-30,-14,60,8);rr(-30,-30,60,58,12,G);G.stroke();
+  eyes(G,0,4,.9,1);G.strokeStyle='#14182b';G.lineWidth=2;G.beginPath();G.moveTo(-7,16);G.lineTo(7,16);G.stroke();
+  if(d){const f=d.hp/DEF.eraser.hp;G.strokeStyle='#6b2a3a';G.lineWidth=2;if(f<.66){G.beginPath();G.moveTo(-30,-2);G.lineTo(-18,6);G.lineTo(-22,16);G.stroke()}if(f<.33){G.beginPath();G.moveTo(30,0);G.lineTo(18,10);G.lineTo(24,24);G.stroke()}}G.restore()}
+ else if(type=='glue'){shadow(G,x,y+32,26);G.save();G.translate(x,y);const fl=d&&d.t<.6&&Math.floor(t*12)%2;G.lineWidth=2.5;G.strokeStyle='rgba(20,24,43,.6)';G.fillStyle=fl?'#ffd0d0':'#fff';rr(-20,-14,40,44,10,G);G.fill();G.stroke();G.fillStyle='#ff8a1f';G.beginPath();G.moveTo(-12,-14);G.lineTo(0,-36);G.lineTo(12,-14);G.closePath();G.fill();G.stroke();
+  G.fillStyle='#ffc928';G.fillRect(-20,10,40,12);G.fillStyle='#14182b';G.font='600 10px Fredoka,sans-serif';G.textAlign='center';G.fillText('GLUE',0,20);eyes(G,0,0,.75,1);G.restore()}}
+function drawBlot(e,t){const T=ENE[e.type],r=T.r,x=e.x,y=cy(e.r);shadow(g,x,y+r*.95,r*1.05);g.save();g.translate(x,y);
+ if(e.type=='speedy'){g.strokeStyle='rgba(194,24,91,.4)';g.lineWidth=3;for(let i=0;i<3;i++){g.beginPath();g.moveTo(r+6,-10+i*10);g.lineTo(r+22,-10+i*10);g.stroke()}}
+ g.fillStyle=e.hit>0?'#8a90c8':T.col;g.beginPath();for(let i=0;i<=28;i++){const a=i/28*Math.PI*2,rad=r*(1+.07*Math.sin(a*5+e.ph*6)),px=Math.cos(a)*rad,py=Math.sin(a)*rad*.9;i?g.lineTo(px,py):g.moveTo(px,py)}g.fill();
+ for(const k of[-.5,.1,.6]){g.beginPath();g.arc(k*r,r*.82+Math.sin(e.ph*4+k*5)*2,r*.16,0,7);g.fill()}
+ g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.ellipse(-r*.3,-r*.45,r*.28,r*.15,-.5,0,7);g.fill();
+ if(e.type=='big'||e.type=='king'){g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();g.moveTo(-r*.6,-r*.42);g.lineTo(-r*.15,-r*.3);g.moveTo(r*.25,-r*.3);g.lineTo(r*.0,-r*.42);g.stroke()}
+ eyes(g,-r*.22,-r*.15,r/24,-1);
+ g.fillStyle='#fff';if(e.eat){const o=4+Math.abs(Math.sin(e.ph*10))*r*.22;g.beginPath();g.ellipse(-r*.3,r*.32,r*.22,o,0,0,7);g.fillStyle='#0b0d18';g.fill()}else{g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(-r*.25,r*.22,r*.2,.3,Math.PI-.3);g.stroke()}
+ if(e.type=='king'){g.fillStyle='#ffc928';g.strokeStyle='#a36f00';g.lineWidth=2;g.beginPath();g.moveTo(-22,-r*.78);g.lineTo(-22,-r*1.2);g.lineTo(-11,-r*.98);g.lineTo(0,-r*1.3);g.lineTo(11,-r*.98);g.lineTo(22,-r*1.2);g.lineTo(22,-r*.78);g.closePath();g.fill();g.stroke()}
+ if(e.type=='shield'&&e.sh>0){g.fillStyle='#b5523b';g.strokeStyle='#5c2416';g.lineWidth=2;rr(-r-12,-r*.75,16,r*1.5,3);g.fill();g.stroke();g.fillStyle='#fff6e0';g.fillRect(-r+2,-r*.7,3,r*1.4)}
+ if(e.slow>0){g.fillStyle='rgba(140,210,255,.38)';g.beginPath();g.arc(0,0,r*1.05,0,7);g.fill()}
+ g.restore();
+ const mx=T.hp+(T.sh||0),cur=e.hp+(e.sh||0);if(cur<mx){g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x-20,y-r-14,40,6);g.fillStyle=e.sh>0?'#c98a5b':'#e5484d';g.fillRect(x-20,y-r-14,40*cur/mx,6)}}
+function drawPlane(x,y){g.save();g.translate(x,y);g.lineWidth=2;g.strokeStyle='#2f6fb5';g.fillStyle='#fff';g.beginPath();g.moveTo(22,0);g.lineTo(-16,-12);g.lineTo(-8,0);g.lineTo(-16,12);g.closePath();g.fill();g.stroke();g.beginPath();g.moveTo(22,0);g.lineTo(-8,0);g.stroke();g.restore()}
+function drawBoard(){g.fillStyle='#fffdf3';g.fillRect(0,0,W,H);
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if((r+c)%2){g.fillStyle='rgba(47,111,181,.05)';g.fillRect(X0+c*CW,r*CH,CW,CH)}
+ g.strokeStyle='#a9c8ec';g.lineWidth=2;for(let r=1;r<ROWS;r++){g.beginPath();g.moveTo(0,r*CH);g.lineTo(W,r*CH);g.stroke()}
+ g.strokeStyle='#ee8b8b';g.lineWidth=3;g.beginPath();g.moveTo(X0-4,0);g.lineTo(X0-4,H);g.stroke()}
+
+/* ---------- game logic ---------- */
+const PLAY=180,QN=5,XMAX=5;
+const TL=[{t:0,n:'Start'},{t:15,n:'Blots come'},{t:60,n:'Wave 1'},{t:120,n:'Wave 2'},{t:150,n:'Final wave'},{t:180,n:'Finish!'}];
+function makePlan(lv){const L=LV[lv],p=[];let t=15;while(t<170){p.push({t,type:pick(L.pool),r:R(0,4)});t+=L.gap*.8*(1-.5*t/PLAY)*(.7+Math.random()*.5)}
+ [[60,'Wave 1 is coming!',3+lv],[120,'Wave 2 is coming!',4+lv],[150,'Final wave! Hold on!',5+lv]].forEach(([w,txt,n])=>{p.push({t:w,type:'blot',r:R(0,4),wave:txt});for(let i=1;i<n;i++)p.push({t:w+i*1.5,type:pick(L.pool),r:R(0,4)})});
+ if(L.king)p.push({t:158,type:'king',r:2});return p.sort((a,b)=>a.t-b.t)}
+function makePlanOld(lv){const L=LV[lv],p=[];let t=20;const wave=Math.floor(L.n*.65);for(let i=0;i<L.n;i++){if(i==wave){t+=8;p.push({t,type:'blot',r:R(0,4),wave:1})}else p.push({t,type:pick(L.pool),r:R(0,4)});t+=i>=wave?1.8+Math.random():L.gap*(.7+Math.random()*.5)}if(L.king)p.push({t:t+3,type:'king',r:2});return p}
+function newGame(lv,free,kind='defense'){S={kind,tl:GM[kind].tl,tier:0,dist:0,obs:[],car:{tr:2,y:cy(2),inv:0},hearts:3,shields:free?2:0,bombs:free?2:0,spawnT:1.5,grid:[...Array(BH)].map(()=>Array(BW).fill(null)),piece:null,nextP:null,fallT:.8,lines:0,lv,free:!!free,phase:free?'play':'quiz',qDone:0,qTotal:QN,wrong:0,quizStars:0,collected:0,drops:[],dropT:3,t:0,stars:free?300:50,defs:[...Array(ROWS)].map(()=>Array(COLS).fill(null)),en:[],shots:[],fx:[],planes:[],lane:Array(ROWS).fill(true),plan:makePlan(lv),spawned:0,sel:null,cool:{},over:false,paused:false,banner:free?{text:'Free play! Defend the page for 3 minutes.',t:3.5}:null,correct:0,asked:0,streak:0,bestStreak:0,speed:$('#slow').checked?.7:1};}
+function spawn(type,r){const T=ENE[type];S.en.push({type,r,x:W+T.r+10,hp:T.hp,sh:T.sh||0,slow:0,hit:0,ph:Math.random()*6,eat:false})}
+function hurt(e,d){if(e.sh>0)e.sh-=d;else e.hp-=d;e.hit=.08;if(e.hp<=0&&!e.dead){e.dead=1;S.fx.push({k:'splat',x:e.x,y:cy(e.r),t:0,life:.8,col:ENE[e.type].col});sfx('pop')}}
+function fire(type,r,x){const s={r,x:x+30,frost:type=='crayon'};S.shots.push(s);if(type=='twin')S.shots.push({r,x:x+4,frost:false});sfx('shoot')}
+function update(dt){S.t+=dt;for(const k in S.cool)S.cool[k]=Math.max(0,S.cool[k]-dt);if(S.banner&&(S.banner.t-=dt)<=0)S.banner=null;
+ while(S.spawned<S.plan.length&&S.plan[S.spawned].t<=S.t){const p=S.plan[S.spawned++];if(S.spawned==1)S.banner={text:'Here come the blots!',t:2.5};if(p.wave)S.banner={text:p.wave,t:3.5};if(p.type=='king')S.banner={text:'The King Blot is here!',t:3.5};spawn(p.type,p.r)}
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const d=S.defs[r][c];if(!d)continue;const T=DEF[d.type],x=cx(c);
+  if(d.type=='glue'){d.t-=dt;if(d.t<=0){S.defs[r][c]=null;S.fx.push({k:'ring',x,y:cy(r),t:0,life:.6});sfx('boom');for(const e of S.en)if(Math.abs(e.r-r)<=1&&Math.abs(e.x-x)<CW*1.5)hurt(e,45)}continue}
+  if(T.rate){d.t-=dt;if(d.t<=0&&S.en.some(e=>e.r==r&&e.x>x-10&&e.x<W-10)){d.t=T.rate;fire(d.type,r,x)}}}
+ for(const s of S.shots){s.x+=380*dt;const e=S.en.find(e=>!e.dead&&e.r==s.r&&Math.abs(e.x-s.x)<ENE[e.type].r*.8);if(e){hurt(e,1);if(s.frost)e.slow=3;s.gone=1}if(s.x>W+20)s.gone=1}
+ for(const e of S.en){if(e.dead)continue;const T=ENE[e.type];e.slow=Math.max(0,e.slow-dt);e.hit=Math.max(0,e.hit-dt);e.ph+=dt*(e.slow?.5:1);
+  const c=Math.floor((e.x-T.r*.6-X0)/CW),d=c>=0&&c<COLS?S.defs[e.r][c]:null;
+  if(d&&d.type!='glue'){e.eat=true;d.hp-=dt*(T.r>30?2:1)*(e.slow?.5:1);if(d.hp<=0){S.defs[e.r][c]=null;sfx('crunch')}}
+  else{e.eat=false;e.x-=T.spd*CW*dt*(e.slow?.5:1)}
+  if(e.x<X0+8&&S.lane[e.r]){S.lane[e.r]=false;S.planes.push({r:e.r,x:20});sfx('plane')}
+  if(e.x<-T.r){endGame(false);return}}
+ for(const p of S.planes){p.x+=560*dt;for(const e of S.en)if(e.r==p.r&&!e.dead&&e.x<p.x+20)hurt(e,999)}
+ S.planes=S.planes.filter(p=>p.x<W+40);S.shots=S.shots.filter(s=>!s.gone);S.en=S.en.filter(e=>!e.dead);
+ for(const f of S.fx)f.t+=dt;S.fx=S.fx.filter(f=>f.t<f.life);
+ S.dropT-=dt;if(S.dropT<=0){S.dropT=S.free?4:5.5;S.drops.push({x:R(X0+40,W-40),y:-20,ty:R(50,H-40),t:0})}
+ for(const d of S.drops){d.t+=dt;if(d.y<d.ty)d.y=Math.min(d.ty,d.y+120*dt)}S.drops=S.drops.filter(d=>d.t<12);
+ if(S.t>=PLAY){for(const e of S.en)hurt(e,999);endGame(true)}}
+function draw(){if(S&&S.kind!='defense'){S.kind=='car'?drawCar():drawBlocks();drawOver();return}drawBoard();const t=performance.now()/1000,st=S||DEMO;
+ for(let r=0;r<ROWS;r++){if(st.lane[r])drawPlane(24,cy(r))}
+ if(S&&hover&&S.sel&&S.sel!='shovel'&&!S.defs[hover.r][hover.c]){g.fillStyle='rgba(255,201,40,.25)';g.fillRect(X0+hover.c*CW,hover.r*CH,CW,CH);g.globalAlpha=.45;drawDef(g,S.sel,cx(hover.c),cy(hover.r),0);g.globalAlpha=1}
+ if(S&&hover&&S.sel=='shovel'&&S.defs[hover.r][hover.c]){g.fillStyle='rgba(229,72,77,.22)';g.fillRect(X0+hover.c*CW,hover.r*CH,CW,CH)}
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const d=st.defs[r][c];if(d)drawDef(g,d.type,cx(c),cy(r),t,d)}
+ for(const s of st.shots){g.fillStyle=s.frost?'#4aa3ff':'#3a3f4f';g.beginPath();g.ellipse(s.x,cy(s.r)-2,9,4,0,0,7);g.fill();g.fillStyle=s.frost?'rgba(74,163,255,.3)':'rgba(58,63,79,.2)';g.fillRect(s.x-22,cy(s.r)-4,14,4)}
+ for(const e of [...st.en].sort((a,b)=>a.r-b.r))drawBlot(e,t);
+ for(const p of st.planes)drawPlane(p.x,cy(p.r));
+ for(const f of st.fx){const k=f.t/f.life;g.globalAlpha=1-k;if(f.k=='txt'){g.fillStyle='#a36f00';g.font='700 28px Fredoka,sans-serif';g.textAlign='center';g.fillText('+25',f.x,f.y-k*50)}else if(f.k=='splat'){g.fillStyle=f.col;for(let i=0;i<7;i++){const a=i*.9;g.beginPath();g.arc(f.x+Math.cos(a)*k*40,f.y+Math.sin(a)*k*30,8*(1-k)+3,0,7);g.fill()}}else{g.strokeStyle='#ff8a1f';g.lineWidth=10*(1-k)+2;g.beginPath();g.arc(f.x,f.y,20+k*140,0,7);g.stroke()}g.globalAlpha=1}
+ if(S)for(const d of S.drops){const a=d.t>10?Math.max(0,(12-d.t)/2):1;g.globalAlpha=a;g.save();g.translate(d.x,d.y);g.rotate(Math.sin(d.t*2)*.2);g.fillStyle='rgba(255,201,40,.35)';g.beginPath();g.arc(0,0,30+Math.sin(d.t*5)*3,0,7);g.fill();g.fillStyle='#ffc928';g.strokeStyle='#a36f00';g.lineWidth=2.5;g.fill(new Path2D(starPath(0,0,22)));g.stroke(new Path2D(starPath(0,0,22)));g.restore();g.globalAlpha=1}
+ drawOver()}
+function drawOver(){
+ if(S&&S.phase=='quiz'){g.fillStyle='rgba(29,36,64,.6)';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.textAlign='center';g.font='700 38px Fredoka,sans-serif';g.fillText('Stage '+S.lv+': '+GM[S.kind].name,W/2,H/2-40);g.font='500 24px Fredoka,sans-serif';g.fillText('Answer '+S.qTotal+' questions. Each right answer = '+GM[S.kind].reward+'.',W/2,H/2+4);g.fillText('Then you can play for 3 minutes!',W/2,H/2+38);for(let i=0;i<S.qTotal;i++){g.fillStyle=i<S.qDone?'#ffc928':i>=QN?'rgba(255,110,110,.7)':'rgba(255,255,255,.3)';g.fill(new Path2D(starPath(W/2+(i-(S.qTotal-1)/2)*48,H/2+100,19)))}if(S.qTotal>QN){g.fillStyle='#ffb3b3';g.font='500 18px Fredoka,sans-serif';g.fillText('Red stars are extra questions for wrong answers',W/2,H/2+146)}}
+ const b=S&&S.banner;if(b){g.font='600 30px Fredoka,sans-serif';const w=g.measureText(b.text).width+50;g.fillStyle='rgba(29,36,64,.85)';rr(W/2-w/2,H/2-34,w,64,18);g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(b.text,W/2,H/2);g.textBaseline='alphabetic'}
+ if(S&&S.paused){g.fillStyle='rgba(29,36,64,.55)';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.font='700 48px Fredoka,sans-serif';g.textAlign='center';g.fillText('Paused',W/2,H/2+14)}}
+const DEMO={defs:[...Array(ROWS)].map(()=>Array(COLS).fill(null)),en:[],shots:[],planes:[],fx:[],lane:Array(ROWS).fill(true)};
+DEMO.defs[0][0]={type:'pencil'};DEMO.defs[1][1]={type:'twin'};DEMO.defs[2][0]={type:'crayon'};DEMO.defs[2][2]={type:'eraser',hp:40};DEMO.defs[3][1]={type:'pencil'};DEMO.defs[4][0]={type:'glue',t:9};
+[[0,6.2,'blot'],[1,7.6,'speedy'],[2,3.6,'big'],[3,5.4,'shield'],[4,8,'blot'],[2,8.2,'king']].forEach(([r,c,type])=>DEMO.en.push({type,r,x:X0+c*CW,hp:ENE[type].hp,sh:ENE[type].sh||0,slow:r==2&&type=='big'?1:0,hit:0,ph:r,eat:type=='big'}));
+DEMO.shots.push({r:0,x:330},{r:1,x:420},{r:2,x:190,frost:1},{r:3,x:260});
+
+/* ---------- game 2: Crayon Car Rally ---------- */
+const KINDS=['defense','car','blocks'];
+const GM={
+ defense:{name:'Star Desk Defenders',reward:'50 stars',go:'Go! Defend the page for 3 minutes!',tl:TL,tip:'Tap a defender card, then tap a square on the page.'},
+ car:{name:'Crayon Car Rally',reward:'1 shield for your car',go:'Go! Drive for 3 minutes!',tl:[{t:0,n:'Start'},{t:45,n:'Faster'},{t:90,n:'Faster'},{t:135,n:'Turbo!'},{t:180,n:'Finish!'}],tip:'Tap a lane to steer there, or use the Up and Down arrow keys. Dodge blots, grab stars!'},
+ blocks:{name:'Crayon Blocks',reward:'1 bomb',go:'Go! Stack blocks for 3 minutes!',tl:[{t:0,n:'Start'},{t:60,n:'Faster'},{t:120,n:'Faster'},{t:150,n:'Super fast'},{t:180,n:'Finish!'}],tip:'Tap left or right of the box to move, tap the box to turn. Arrow keys work too, Space drops.'}};
+function buildTL(list){$('#tlbar').innerHTML=list.map(e=>`<span class="tlm" style="left:${e.t/PLAY*100}%"><b>${Math.floor(e.t/60)}:${pad(e.t%60)}</b><em>${e.n}</em></span>`).join('')}
+function tickFx(dt){for(const f of S.fx)f.t+=dt;S.fx=S.fx.filter(f=>f.t<f.life);if(S.banner&&(S.banner.t-=dt)<=0)S.banner=null}
+function drawFx(){for(const f of S.fx){const k=f.t/f.life;g.globalAlpha=Math.max(0,1-k);if(f.k=='txt'){g.fillStyle='#a36f00';g.font='700 28px Fredoka,sans-serif';g.textAlign='center';g.fillText(f.v||'+25',f.x,f.y-k*50)}else if(f.k=='splat'){g.fillStyle=f.col;for(let i=0;i<7;i++){const a=i*.9;g.beginPath();g.arc(f.x+Math.cos(a)*k*40,f.y+Math.sin(a)*k*30,8*(1-k)+3,0,7);g.fill()}}else{g.strokeStyle='#ff8a1f';g.lineWidth=10*(1-k)+2;g.beginPath();g.arc(f.x,f.y,20+k*160,0,7);g.stroke()}g.globalAlpha=1}}
+function pill(x,y,txt){g.font='600 20px Fredoka,sans-serif';g.textAlign='left';const w=g.measureText(txt).width+28;g.fillStyle='rgba(29,36,64,.82)';rr(x,y,w,36,18);g.fill();g.fillStyle='#fff';g.fillText(txt,x+14,y+25);return w}
+function tierOf(list){let n=0;for(const e of list)if(e.t>0&&e.t<PLAY&&S.t>=e.t)n++;return n}
+function updCar(dt){S.t+=dt;tickFx(dt);const C=S.car,tier=tierOf(S.tl);if(tier>S.tier){S.tier=tier;S.banner={text:tier==3?'Turbo speed!':'Speeding up!',t:2.5};sfx('plane')}
+ const sp=(240+S.lv*20)*(1+tier*.22);S.dist+=sp*dt;C.inv=Math.max(0,C.inv-dt);C.y+=(cy(C.tr)-C.y)*Math.min(1,dt*12);
+ S.spawnT-=dt;if(S.spawnT<=0){S.spawnT=Math.max(.42,(1.15-S.lv*.06)*(1-tier*.12))*(.8+Math.random()*.5);const ln=shuf([0,1,2,3,4]),nb=Math.random()<.2+S.lv*.08+tier*.1?2:1;
+  for(let i=0;i<nb;i++)S.obs.push({k:'blot',r:ln[i],x:W+40,ph:Math.random()*6});if(Math.random()<.6)S.obs.push({k:'star',r:ln[nb],x:W+40+R(0,160),ph:0})}
+ for(const o of S.obs){o.x-=sp*dt;o.ph+=dt;if(o.gone||Math.abs(o.x-170)>52||Math.abs(cy(o.r)-C.y)>36)continue;
+  if(o.k=='star'){o.gone=1;S.stars+=10;S.collected+=10;S.fx.push({k:'txt',x:o.x,y:cy(o.r),t:0,life:.9,v:'+10'});sfx('good')}
+  else if(C.inv<=0){o.gone=1;C.inv=1.5;S.fx.push({k:'splat',x:o.x,y:cy(o.r),t:0,life:.8,col:'#2b3170'});if(S.shields>0){S.shields--;sfx('pop');S.banner={text:'Your shield saved you!',t:1.5}}else{S.hearts--;buzz();if(S.hearts<=0){endGame(false);return}S.banner={text:'Ouch! You lost a heart.',t:1.5}}}}
+ S.obs=S.obs.filter(o=>!o.gone&&o.x>-60);if(S.t>=PLAY)endGame(true)}
+function drawToyCar(x,y,t){g.save();g.translate(x,y);if(S.car.inv>0&&Math.floor(t*12)%2)g.globalAlpha=.4;shadow(g,0,32,60);g.lineWidth=3;g.strokeStyle='#14182b';
+ g.fillStyle='#e5484d';rr(-58,-10,116,34,12);g.fill();g.stroke();
+ g.fillStyle='#ff7a7f';g.beginPath();g.moveTo(-30,-10);g.lineTo(-18,-32);g.lineTo(22,-32);g.lineTo(38,-10);g.closePath();g.fill();g.stroke();
+ g.fillStyle='#bfe3ff';g.beginPath();g.moveTo(-20,-12);g.lineTo(-12,-27);g.lineTo(2,-27);g.lineTo(2,-12);g.closePath();g.fill();g.beginPath();g.moveTo(8,-12);g.lineTo(8,-27);g.lineTo(19,-27);g.lineTo(30,-12);g.closePath();g.fill();
+ g.fillStyle='#fff';g.font='700 15px Fredoka,sans-serif';g.textAlign='center';g.fillText('3',-14,14);eyes(g,40,3,.6,1);g.fillStyle='#ffc928';g.fillRect(52,-2,7,9);
+ for(const wx of[-34,34]){g.fillStyle='#14182b';g.beginPath();g.arc(wx,24,13,0,7);g.fill();g.fillStyle='#ccd3dd';g.beginPath();g.arc(wx,24,5,0,7);g.fill();const a=-t*18;g.strokeStyle='#ccd3dd';g.lineWidth=2;g.beginPath();g.moveTo(wx+Math.cos(a)*10,24+Math.sin(a)*10);g.lineTo(wx-Math.cos(a)*10,24-Math.sin(a)*10);g.stroke()}
+ if(S.shields>0){g.globalAlpha=1;g.strokeStyle='rgba(74,163,255,.85)';g.lineWidth=4;g.fillStyle='rgba(74,163,255,.12)';g.beginPath();g.ellipse(0,0,80,50,0,0,7);g.fill();g.stroke()}g.restore()}
+function drawCar(){const t=performance.now()/1000;g.fillStyle='#fffdf3';g.fillRect(0,0,W,H);g.fillStyle='#eaf2fc';for(let r=1;r<ROWS;r+=2)g.fillRect(0,r*CH,W,CH);
+ g.strokeStyle='#a9c8ec';g.lineWidth=4;g.setLineDash([44,30]);g.lineDashOffset=S.dist%74;for(let r=1;r<ROWS;r++){g.beginPath();g.moveTo(0,r*CH);g.lineTo(W,r*CH);g.stroke()}g.setLineDash([]);
+ g.fillStyle='rgba(47,111,181,.18)';for(let i=0;i<14;i++){const x=W+60-((S.dist*.8+i*113)%(W+120));g.fillRect(x,(i*37+20)%H,34,3)}
+ if(PLAY-S.t<6&&S.phase=='play'){const fx=170+(PLAY-S.t)*130;for(let yy=0;yy<H;yy+=24)for(let k=0;k<2;k++){g.fillStyle=(yy/24+k)%2?'#14182b':'#fff';g.fillRect(fx+k*12,yy,12,24)}}
+ for(const o of S.obs){if(o.k=='star'){g.save();g.translate(o.x,cy(o.r));g.rotate(Math.sin(o.ph*3)*.25);g.fillStyle='rgba(255,201,40,.35)';g.beginPath();g.arc(0,0,28,0,7);g.fill();const p=new Path2D(starPath(0,0,20));g.fillStyle='#ffc928';g.fill(p);g.strokeStyle='#a36f00';g.lineWidth=2.5;g.stroke(p);g.restore()}
+  else drawBlot({type:'blot',r:o.r,x:o.x,hp:10,sh:0,slow:0,hit:0,ph:o.ph,eat:false},t)}
+ drawToyCar(170,S.car.y,t);drawFx();
+ const w=pill(12,10,'Hearts '+'♥'.repeat(Math.max(0,S.hearts)));pill(22+w,10,'Shields '+S.shields)}
+
+/* ---------- game 3: Crayon Blocks ---------- */
+const BW=10,BH=20,BS=22,BX=(W-BW*BS)/2,BY=(H-BH*BS)/2;
+const SH={I:[[0,1],[1,1],[2,1],[3,1]],O:[[1,0],[2,0],[1,1],[2,1]],T:[[1,0],[0,1],[1,1],[2,1]],S:[[1,0],[2,0],[0,1],[1,1]],Z:[[0,0],[1,0],[1,1],[2,1]],J:[[0,0],[0,1],[1,1],[2,1]],L:[[2,0],[0,1],[1,1],[2,1]]};
+const BC={I:'#4aa3ff',O:'#ffc928',T:'#9b6dff',S:'#7bd389',Z:'#e5484d',J:'#2f6fb5',L:'#ff9a4d'};
+function newPiece(){const k=pick(Object.keys(SH));return{k,c:SH[k].map(p=>p.slice()),x:3,y:-1}}
+function fits(c,x,y){return c.every(([a,b])=>{const gx=x+a,gy=y+b;return gx>=0&&gx<BW&&gy<BH&&(gy<0||!S.grid[gy][gx])})}
+function bMove(dx){const p=S.piece;if(p&&fits(p.c,p.x+dx,p.y))p.x+=dx}
+function bRot(){const p=S.piece;if(!p||p.k=='O')return;const n=p.k=='I'?3:2,c=p.c.map(([a,b])=>[n-b,a]);for(const k of[0,-1,1,-2,2])if(fits(c,p.x+k,p.y)){p.c=c;p.x+=k;return}}
+function bDown(){const p=S.piece;if(!p)return;if(fits(p.c,p.x,p.y+1))p.y++;else bLock()}
+function bDrop(){const p=S.piece;if(!p)return;while(fits(p.c,p.x,p.y+1))p.y++;bLock()}
+function bLock(){const p=S.piece;let over=false;for(const[a,b]of p.c){const gy=p.y+b;if(gy<0)over=true;else S.grid[gy][p.x+a]=BC[p.k]}sfx('place');
+ if(over){bTop();return}let n=0;for(let r=BH-1;r>=0;r--)if(S.grid[r].every(v=>v)){S.grid.splice(r,1);S.grid.unshift(Array(BW).fill(null));n++;r++}
+ if(n){const pts=[0,10,30,60,100][n];S.stars+=pts;S.collected+=pts;S.lines+=n;S.fx.push({k:'txt',x:W/2,y:H/2,t:0,life:1,v:`${n} line${n>1?'s':''}! +${pts}`});sfx('good')}
+ S.piece=S.nextP;S.nextP=newPiece();if(!fits(S.piece.c,S.piece.x,S.piece.y))bTop()}
+function bTop(){S.hearts--;buzz();if(S.hearts<=0){endGame(false);return}S.grid=[...Array(BH)].map(()=>Array(BW).fill(null));S.piece=newPiece();S.banner={text:'Too high! You lost a heart.',t:2}}
+function bBomb(){if(!S||S.kind!='blocks'||S.phase!='play'||S.bombs<=0)return;S.bombs--;S.grid.splice(BH-3,3);for(let i=0;i<3;i++)S.grid.unshift(Array(BW).fill(null));S.fx.push({k:'ring',x:W/2,y:BY+BH*BS-30,t:0,life:.6});sfx('boom')}
+function updBlocks(dt){S.t+=dt;tickFx(dt);const tier=tierOf(S.tl);if(tier>S.tier){S.tier=tier;S.banner={text:tier==3?'Super fast!':'Faster!',t:2};sfx('plane')}
+ S.fallT-=dt;if(S.fallT<=0){S.fallT=Math.max(.15,.8-S.lv*.06)*[1,.78,.6,.45][tier];bDown()}if(S.over)return;if(S.t>=PLAY)endGame(true)}
+function bCell(x,y,col,ghost){if(ghost){g.strokeStyle=col;g.lineWidth=2;rr(x+2,y+2,BS-4,BS-4,5);g.stroke();return}g.fillStyle=col;rr(x+1,y+1,BS-2,BS-2,5);g.fill();g.fillStyle='rgba(255,255,255,.4)';g.fillRect(x+5,y+4,BS-12,4);g.strokeStyle='rgba(20,24,43,.4)';g.lineWidth=1.5;rr(x+1,y+1,BS-2,BS-2,5);g.stroke()}
+function drawBlocks(){g.fillStyle='#fffdf3';g.fillRect(0,0,W,H);g.strokeStyle='#d6e5f6';g.lineWidth=1;for(let y=0;y<H;y+=24){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+ g.fillStyle='rgba(47,111,181,.08)';g.fillRect(0,0,BX-10,H);g.fillRect(BX+BW*BS+10,0,W,H);
+ g.fillStyle='rgba(47,111,181,.35)';g.font='700 46px Fredoka,sans-serif';g.textAlign='center';g.fillText('◀',BX/2,H-40);g.fillText('▶',W-BX/2,H-40);g.font='500 16px Fredoka,sans-serif';g.fillText('tap to move',BX/2,H-14);g.fillText('tap to move',W-BX/2,H-14);
+ g.fillStyle='#fff';g.strokeStyle='#1d2440';g.lineWidth=4;rr(BX-6,BY-6,BW*BS+12,BH*BS+12,10);g.fill();g.stroke();
+ g.strokeStyle='#eef1f6';g.lineWidth=1;for(let i=1;i<BW;i++){g.beginPath();g.moveTo(BX+i*BS,BY);g.lineTo(BX+i*BS,BY+BH*BS);g.stroke()}for(let j=1;j<BH;j++){g.beginPath();g.moveTo(BX,BY+j*BS);g.lineTo(BX+BW*BS,BY+j*BS);g.stroke()}
+ for(let r=0;r<BH;r++)for(let c=0;c<BW;c++)if(S.grid[r][c])bCell(BX+c*BS,BY+r*BS,S.grid[r][c]);
+ const p=S.piece;if(p){let gy=p.y;while(fits(p.c,p.x,gy+1))gy++;for(const[a,b]of p.c)if(gy+b>=0)bCell(BX+(p.x+a)*BS,BY+(gy+b)*BS,BC[p.k],1);for(const[a,b]of p.c)if(p.y+b>=0)bCell(BX+(p.x+a)*BS,BY+(p.y+b)*BS,BC[p.k])}
+ g.textAlign='left';g.fillStyle='#1d2440';const lx=40;g.font='600 20px Fredoka,sans-serif';g.fillText('Lines',lx,60);g.font='700 40px Fredoka,sans-serif';g.fillText(S.lines,lx,102);
+ g.font='600 20px Fredoka,sans-serif';g.fillText('Hearts',lx,150);g.fillStyle='#e5484d';g.font='700 34px Fredoka,sans-serif';g.fillText('♥'.repeat(Math.max(0,S.hearts)),lx,190);
+ g.fillStyle='#1d2440';g.font='600 20px Fredoka,sans-serif';g.fillText('Bombs (B key)',lx,240);g.font='700 40px Fredoka,sans-serif';g.fillText(S.bombs,lx,282);
+ const rx=BX+BW*BS+40;g.font='600 20px Fredoka,sans-serif';g.fillText('Next',rx,60);if(S.nextP)for(const[a,b]of S.nextP.c)bCell(rx+a*BS,80+b*BS,BC[S.nextP.k]);drawFx()}
+
+/* ---------- sound ---------- */
+let AC=null;
+function sfx(k){if(!sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const M={good:[660,1320,.18,'triangle',.09],bad:[260,150,.3,'sawtooth',.05],place:[440,620,.1,'square',.04],pop:[500,140,.12,'triangle',.07],boom:[160,40,.4,'sawtooth',.08],crunch:[200,90,.12,'square',.04],win:[523,1046,.6,'triangle',.1],lose:[300,90,.7,'sawtooth',.06],plane:[400,900,.35,'triangle',.06],shoot:[900,700,.04,'square',.012]},[a,b,d,ty,v]=M[k],o=AC.createOscillator(),gn=AC.createGain(),n=AC.currentTime;o.type=ty;o.frequency.setValueAtTime(a,n);o.frequency.exponentialRampToValueAtTime(b,n+d);gn.gain.setValueAtTime(v,n);gn.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(gn).connect(AC.destination);o.start(n);o.stop(n+d+.03)}catch(e){}}
+
+function buzz(){if(!sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const n=AC.currentTime,gn=AC.createGain();gn.gain.setValueAtTime(.0001,n);gn.gain.exponentialRampToValueAtTime(.5,n+.02);gn.gain.setValueAtTime(.5,n+.8);gn.gain.exponentialRampToValueAtTime(.0001,n+.95);gn.connect(AC.destination);for(const[f,st,len]of[[233,0,.38],[156,.4,.55]])for(const d of[0,4]){const o=AC.createOscillator();o.type='square';o.frequency.value=f+d;o.connect(gn);o.start(n+st);o.stop(n+st+len)}}catch(e){}}
+/* ---------- HUD ---------- */
+$('#tlbar').innerHTML=TL.map(e=>`<span class="tlm" style="left:${e.t/PLAY*100}%"><b>${Math.floor(e.t/60)}:${pad(e.t%60)}</b><em>${e.n}</em></span>`).join('');
+const cardsEl=$('#cards');
+cardsEl.innerHTML=Object.entries(DEF).map(([k,d])=>`<button class="card" data-k="${k}" aria-label="${d.name}, ${d.cost} stars" title="${d.name}: ${d.tip}"><canvas width="140" height="92"></canvas><span class="cost">${d.cost}</span><span class="cd"></span><span class="lk">Stage ${d.lv}</span></button>`).join('');
+cardsEl.querySelectorAll('.card').forEach(b=>{const c=b.querySelector('canvas').getContext('2d');c.scale(2,2);drawDef(c,b.dataset.k,35,24,0,{hp:40,t:9});});
+function selectTool(k){if(!S||S.over)return;if(k!='shovel'){const D=DEF[k];if(D.lv>S.lv){tip(`${D.name} unlocks at stage ${D.lv}.`);return}}S.sel=S.sel==k?null:k;
+ tip(S.sel=='shovel'?'Tap a defender to remove it.':S.sel?`${DEF[S.sel].name}: ${DEF[S.sel].tip}. Tap a square to place it.`:'Answer the questions below to earn stars, then tap a defender and a square to place it.')}
+cardsEl.addEventListener('click',e=>{const b=e.target.closest('.card');if(b)selectTool(b.dataset.k)});
+$('#shovel').onclick=()=>selectTool('shovel');
+const tip=s=>$('#tip').textContent=s;
+let lastStars=-1;
+function hud(){if(!S)return;cardsEl.style.display=$('#shovel').style.display=S.kind=='defense'?'':'none';if(S.stars!==lastStars){$('#stars').textContent=S.stars;lastStars=S.stars}
+ cardsEl.querySelectorAll('.card').forEach(b=>{const k=b.dataset.k,D=DEF[k];b.classList.toggle('lock',D.lv>S.lv);b.classList.toggle('poor',S.stars<D.cost);b.classList.toggle('sel',S.sel==k);b.querySelector('.cd').style.setProperty('--c',(S.cool[k]||0)/D.cd)});
+ $('#shovel').classList.toggle('sel',S.sel=='shovel');const left=Math.max(0,Math.ceil(PLAY-S.t));$('#tl').hidden=false;{const tt=S.phase=='play'?Math.min(PLAY,S.t):0;$('#tlnow').style.left=(tt/PLAY*100)+'%';document.querySelectorAll('.tlm').forEach((m,i)=>m.classList.toggle('done',S.tl[i]&&S.tl[i].t<=tt&&tt>0))}
+ $('#progBar').style.width=(S.phase=='quiz'?100*S.qDone/S.qTotal:100*S.t/PLAY)+'%';$('#progTxt').textContent=S.phase=='quiz'?`Questions ${S.qDone}/${S.qTotal}`:`${Math.floor(left/60)}:${pad(left%60)} left`;
+ if(S.phase=='play'&&mode=='play'){const v=`<div><b>${Math.floor(left/60)}:${pad(left%60)}</b>time left</div>`+(S.kind=='car'?`<div><b>${'♥'.repeat(Math.max(0,S.hearts))||0}</b>hearts</div><div><b>${S.shields}</b>shields</div>`:S.kind=='blocks'?`<div><b>${S.lines}</b>lines</div><div><b>${S.bombs}</b>bombs</div>`:'')+`<div><b>${S.collected}</b>stars collected</div>`;if(v!==hud.v){$('#piS').innerHTML=v;hud.v=v}}}
+function boardPos(ev){const b=cv.getBoundingClientRect(),x=(ev.clientX-b.left)*W/b.width,y=(ev.clientY-b.top)*H/b.height,c=Math.floor((x-X0)/CW),r=Math.floor(y/CH);return c>=0&&c<COLS&&r>=0&&r<ROWS?{r,c}:null}
+cv.addEventListener('pointermove',e=>hover=boardPos(e));cv.addEventListener('pointerleave',()=>hover=null);
+cv.addEventListener('pointerdown',e=>{if(!S||S.over||S.paused||S.phase!='play')return;
+ if(S.kind!='defense'){const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height;if(S.kind=='car')S.car.tr=Math.max(0,Math.min(ROWS-1,Math.floor(y/CH)));else if(x<BX)bMove(-1);else if(x>BX+BW*BS)bMove(1);else bRot();return}
+ {const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height,i=S.drops.findIndex(d=>Math.hypot(d.x-x,d.y-y)<40);if(i>=0){const d=S.drops.splice(i,1)[0];S.stars+=25;S.collected+=25;S.fx.push({k:'txt',x:d.x,y:d.y,t:0,life:.9});sfx('good');return}}
+ const p=boardPos(e);hover=p;if(!p||!S.sel)return;const cell=S.defs[p.r][p.c];
+ if(S.sel=='shovel'){if(cell){S.defs[p.r][p.c]=null;sfx('crunch')}S.sel=null;return}
+ const D=DEF[S.sel];if(cell){tip('That square is taken. Pick an empty one.');return}if(S.stars<D.cost){tip(`You need ${D.cost} stars. Tap the falling stars to collect more!`);return}
+ if(S.cool[S.sel]>0){tip(`${D.name} is still recharging.`);return}
+ S.defs[p.r][p.c]={type:S.sel,hp:D.hp,t:S.sel=='glue'?1.2:.5};S.stars-=D.cost;S.cool[S.sel]=D.cd;sfx('place');S.sel=null;tip('Great! Tap falling stars to collect more.')});
+
+/* ---------- quiz ---------- */
+const TOPN=Object.fromEntries(TOP.map(t=>[t.id,t]));let lastQ='';
+function setCtrl(){const k=S.kind,B=(id,t)=>`<button data-c="${id}">${t}</button>`;$('#ctrl').innerHTML=k=='car'?B('up','Up')+B('down','Down'):k=='blocks'?B('left','Left')+B('rot','Turn')+B('right','Right')+B('down','Down')+B('drop','Drop')+B('bomb','Bomb'):''}
+function startPlay(){if(!S||S.over)return;S.phase='play';S.t=0;S.banner={text:GM[S.kind].go,t:3.5};
+ $('#piT').textContent=`Stage ${S.lv}: ${GM[S.kind].name}`;$('#piP').textContent=`You got ${S.correct} of ${S.asked} right`+(S.kind=='defense'?` and earned ${S.quizStars} stars. Now spend them on defenders and stop the blots!`:S.kind=='car'?`, so your car has ${S.shields} shield${S.shields==1?'':'s'}. Dodge the blots and grab the stars!`:`, so you have ${S.bombs} bomb${S.bombs==1?'':'s'}. Fill whole rows to clear them!`);setCtrl();show('playinfo');tip(GM[S.kind].tip);$('.stage').scrollIntoView({behavior:'smooth',block:'start'})}
+function nextQ(){if(!S||S.over)return;if(S.qDone>=S.qTotal){startPlay();return}const pool=[...topics].map(i=>TOPN[i]).filter(Boolean);let q,t,n=0;do{t=pick(pool);q=t.gen(S.lv)}while((q.q==lastQ||!q.opts.includes(q.a))&&n++<20);lastQ=q.q;curQ=q;locked=false;
+ $('#qTopic').textContent=t.name;$('#qText').innerHTML=q.q;$('#qVis').innerHTML=q.vis;$('#answers').classList.toggle('long',q.opts.some(o=>o.replace(/<[^>]+>/g,'').length>14));$('#fb').className='fb';$('#fb').innerHTML='';
+ $('#answers').innerHTML=q.opts.map((o,i)=>`<button data-i="${i}"><kbd>${i+1}</kbd>${o}</button>`).join('');streakTxt()}
+function streakTxt(){$('#qStreak').textContent=S.streak>1?`Streak: ${S.streak} in a row!`:`${S.correct} of ${S.asked} right`}
+function answer(i){if(locked||!S||S.over||!curQ||S.phase!='quiz')return;locked=true;S.asked++;S.qDone++;const btns=[...$('#answers').children],ok=curQ.opts[i]===curQ.a,fb=$('#fb');btns.forEach(b=>b.disabled=true);
+ if(ok){S.correct++;S.streak++;S.bestStreak=Math.max(S.bestStreak,S.streak);const gain=50+Math.min(4,S.streak-1)*10;S.stars+=gain;S.quizStars+=gain;if(S.kind=='car')S.shields++;if(S.kind=='blocks')S.bombs++;btns[i].classList.add('ok');fb.className='fb good';fb.textContent=pick(['Brilliant!','Well done!','Super!','Correct!','Excellent!','You got it!'])+(S.kind=='car'?' +1 shield':S.kind=='blocks'?' +1 bomb':` +${gain} stars`);sfx('good');const bk=$('#bank');bk.classList.remove('pulse');void bk.offsetWidth;bk.classList.add('pulse');streakTxt();setTimeout(nextQ,S.qDone>=S.qTotal?1300:800)}
+ else{S.streak=0;S.wrong++;let extra='';if(S.qTotal-QN<XMAX){S.qTotal++;extra='<br><b class="extra">Oops! 1 extra question has been added.</b>'}btns[i].classList.add('no');btns[curQ.opts.indexOf(curQ.a)].classList.add('ok');fb.className='fb';fb.innerHTML=`Not quite. The answer is <b>${curQ.a}</b>. ${curQ.hint}${extra}<br><button class="nx" id="nx">${S.qDone>=S.qTotal?'Start playing!':'Next question'}</button>`;buzz();const qz=$('#quiz');qz.classList.remove('shake');void qz.offsetWidth;qz.classList.add('shake');streakTxt();$('#nx').onclick=nextQ;$('#nx').focus({preventScroll:true})}}
+$('#answers').addEventListener('click',e=>{const b=e.target.closest('button');if(b)answer(+b.dataset.i)});
+document.addEventListener('keydown',e=>{if(mode!='play')return;if(e.key>='1'&&e.key<='4'){if(!locked&&S&&S.phase=='quiz')answer(+e.key-1)}else if(e.key=='Enter'&&$('#nx')){nextQ()}else if(e.key=='p'||e.key=='P'){togglePause()}else if(e.key=='Escape'&&S){S.sel=null}
+ if(S&&S.phase=='play'&&!S.paused&&!S.over&&S.kind!='defense'){const k=e.key;let used=true;if(S.kind=='car'){if(k=='ArrowUp'||k=='w')S.car.tr=Math.max(0,S.car.tr-1);else if(k=='ArrowDown'||k=='s')S.car.tr=Math.min(ROWS-1,S.car.tr+1);else used=false}
+  else{if(k=='ArrowLeft')bMove(-1);else if(k=='ArrowRight')bMove(1);else if(k=='ArrowUp')bRot();else if(k=='ArrowDown')bDown();else if(k==' ')bDrop();else if(k=='b'||k=='B')bBomb();else used=false}if(used)e.preventDefault()}});
+$('#ctrl').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||!S||S.phase!='play'||S.paused||S.over)return;e.preventDefault();const c=b.dataset.c;
+ if(S.kind=='car'){S.car.tr=Math.max(0,Math.min(ROWS-1,S.car.tr+(c=='up'?-1:1)))}else({left:()=>bMove(-1),right:()=>bMove(1),rot:bRot,down:bDown,drop:bDrop,bomb:bBomb})[c]()});
+
+/* ---------- screens ---------- */
+function renderMenu(){$('#chips').innerHTML=[1,2].map(c=>`<div class="chgrp"><h3>${CHAP[c]}</h3><div class="chips">${TOP.filter(t=>t.ch==c).map(t=>`<label class="chip"><input type="checkbox" value="${t.id}" ${topics.has(t.id)?'checked':''}><span>${t.name}</span></label>`).join('')}</div></div>`).join('');
+ $('#levels').innerHTML=[1,2,3,4,5].map(l=>`<button data-l="${l}" class="${l==level?'on':''}">${l}<small>${best[l]?'Won ✓':['','Easy','Getting there','Medium','Tricky','Boss'][l]}</small></button>`).join('')}
+$('#chips').addEventListener('change',e=>{e.target.checked?topics.add(e.target.value):topics.delete(e.target.value);store.set('topics2',[...topics]);$('#warn').hidden=true});
+$('#allT').onclick=()=>{topics=new Set(TOP.map(t=>t.id));store.set('topics2',[...topics]);renderMenu()};
+[1,2].forEach(c=>$('#ch'+c).onclick=()=>{topics=new Set(TOP.filter(t=>t.ch==c).map(t=>t.id));store.set('topics2',[...topics]);renderMenu()});
+$('#noT').onclick=()=>{topics=new Set();store.set('topics2',[]);renderMenu()};
+$('#levels').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;level=+b.dataset.l;store.set('level',level);renderMenu()});
+function show(id){for(const s of['menu','quiz','playinfo','end'])$('#'+s).hidden=s!=id}
+function start(lv,free,kind='defense'){if(!free&&!topics.size){$('#warn').hidden=false;return}level=lv;store.set('level',lv);newGame(lv,free,kind);if(kind=='blocks'){S.piece=newPiece();S.nextP=newPiece()}buildTL(S.tl);mode='play';lastStars=-1;hud.v='';$('#pauseBtn').textContent='Pause';sfx('place');
+ if(free){S.banner={text:GM[kind].go,t:3.5};$('#piT').textContent=`Free play: ${GM[kind].name}`;$('#piP').textContent=kind=='defense'?'No questions this time. You start with 300 stars, and more stars fall from the sky. Have fun!':kind=='car'?'No questions this time. Your car starts with 2 shields. Have fun!':'No questions this time. You start with 2 bombs. Have fun!';setCtrl();show('playinfo');tip(GM[kind].tip)}
+ else{show('quiz');tip(`Answer the questions to power up for ${GM[kind].name}.`);nextQ()}$('.stage').scrollIntoView({behavior:'smooth',block:'start'})}
+$('#start').onclick=()=>start(level,false,$('#firstG').value);$('#free').onclick=()=>start(level,true,$('#firstG').value);
+function endGame(win){if(S.over)return;S.over=true;mode='end';sfx(win?'win':'lose');if(win&&S.kind=='blocks'){best[S.lv]=1;store.set('best',best)}
+ const nk=KINDS[(KINDS.indexOf(S.kind)+1)%3],nl=nk=='defense'?Math.min(5,S.lv+1):S.lv;S.next={k:nk,l:nl};
+ $('#endT').textContent=win?{defense:'You defended the page!',car:'You finished the rally!',blocks:'Block master!'}[S.kind]:{defense:'The blots reached the margin!',car:'Your car ran out of hearts!',blocks:'The blocks reached the top too many times!'}[S.kind];
+ $('#endP').textContent=win?`Amazing work! Next up: ${GM[nk].name}${nk=='defense'?` at stage ${nl}`:''}.`+(S.free?'':' First, answer the questions to power up!'):'Don\'t worry, every try makes you stronger. '+{defense:'Answer carefully to start with more stars, tap the falling stars, and put Pencil Poppers in every lane.',car:'Answer carefully to get more shields, and steer early when you see a blot coming.',blocks:'Answer carefully to get more bombs, and keep the middle of the box low.'}[S.kind];
+ const acc=S.asked?Math.round(100*S.correct/S.asked):0;
+ const sv=Math.min(PLAY,Math.floor(S.t));$('#endS').innerHTML=(S.free?'':`<div><b>${S.correct}/${S.asked}</b>right answers</div>`)+`<div><b>${Math.floor(sv/60)}:${pad(sv%60)}</b>time played</div>`+(S.kind=='blocks'?`<div><b>${S.lines}</b>lines cleared</div>`:'')+`<div><b>${S.collected}</b>stars collected</div>`;$('#nextLv').textContent=`Next: ${GM[nk].name}`;
+ $('#nextLv').hidden=!win;$('#again').textContent=win?'Play this game again':'Try again';show('end')}
+$('#nextLv').onclick=()=>start(S.next.l,S.free,S.next.k);$('#again').onclick=()=>start(S.lv,S.free,S.kind);
+$('#toMenu').onclick=()=>{mode='menu';S=null;$('#tl').hidden=true;renderMenu();show('menu')};
+function togglePause(){if(!S||S.over)return;S.paused=!S.paused;$('#pauseBtn').textContent=S.paused?'Resume':'Pause'}
+$('#pauseBtn').onclick=togglePause;
+$('#soundBtn').onclick=()=>{sound=!sound;$('#soundBtn').textContent=sound?'Sound on':'Sound off'};
+
+let last=performance.now();
+function loop(now){let dt=Math.min(.25,(now-last)/1000);last=now;while(dt>0&&S&&!S.over&&!S.paused&&mode=='play'&&S.phase=='play'){const st=Math.min(.05,dt);if(S.kind=='car')updCar(st*S.speed);else if(S.kind=='blocks')updBlocks(st*S.speed);else update(st*S.speed);dt-=st}draw();hud();requestAnimationFrame(loop)}
+renderMenu();requestAnimationFrame(loop);
+}
+</script>
+</body></html>
